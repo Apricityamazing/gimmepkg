@@ -1,5 +1,6 @@
 #include <dirent.h>
 #include <fcntl.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,6 +8,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#define NAME "btw"
 #define PORTS "/usr/ports"
 #define WORK "/tmp/btw"
 #define DB "/var/lib/btw"
@@ -17,6 +19,10 @@ typedef struct {
   char source[512];
   char depends[512];
 } pkg;
+
+void static usage(void) {
+  fprintf(stderr, "Usage: %s -['i' or 'r'] [PACKAGE]\n", NAME);
+}
 
 static int copy_file(char *from, char *to, mode_t mode) {
   int input = open(from, O_RDONLY);
@@ -232,17 +238,10 @@ static int build(pkg *package) {
   return run(src_dir, script);
 }
 
-int main(int argc, char **argv) {
-  if (argc == 3 || strcmp(argv[1], "remove") != 0) {
-    return remove_package(argv[2]) == 0 ? 0 : 1;
-  }
-  if (argc != 3 || strcmp(argv[1], "install") != 0) {
-    fprintf(stderr, "usage: btw install|remove <package> \n");
-    return 1;
-  }
+static int build_and_install(char *package_name) {
   pkg package;
-  if (pkg_load(argv[2], &package) < 0) {
-    fprintf(stderr, "%s: no such package\n", argv[2]);
+  if (pkg_load(package_name, &package) < 0) {
+    fprintf(stderr, "%s: no such package\n", package_name);
     return 1;
   }
 
@@ -256,6 +255,51 @@ int main(int argc, char **argv) {
   if (install_files(&package) != 0) {
     return 1;
   }
-
   return 0;
+}
+
+int main(int argc, char **argv) {
+  int opt, err = 0;
+  bool install = false, remove = false;
+  char *pkgname = NULL;
+  opterr = 0;
+  while ((opt = getopt(argc, argv, "i:r:")) != -1) {
+    switch (opt) {
+    case 'i':
+      if (remove) {
+        fprintf(stderr, "Combining options 'i' and 'r' is not allowed\n");
+        usage();
+        exit(EXIT_FAILURE);
+      }
+      pkgname = optarg;
+      install = true;
+      break;
+    case 'r':
+      if (install) {
+        fprintf(stderr, "Combining options 'i' and 'r' is not allowed\n");
+        usage();
+        exit(EXIT_FAILURE);
+      }
+      pkgname = optarg;
+      remove = true;
+      break;
+    case ':':
+      fprintf(stderr, "Option -%c requires an argument\n", optopt);
+      usage();
+    default:
+      fprintf(stderr, "%s: invalid option -- '%c'\n", NAME, optopt);
+      usage();
+      exit(EXIT_FAILURE);
+      break;
+    }
+  }
+  if (install) {
+    build_and_install(pkgname) == 0 ? exit(EXIT_SUCCESS) : exit(EXIT_FAILURE);
+  }
+  if (remove) {
+    remove_package(pkgname) == 0 ? exit(EXIT_SUCCESS) : exit(EXIT_FAILURE);
+  }
+  fprintf(stderr, "You must specify either 'i' or 'r'\n");
+  usage();
+  exit(EXIT_FAILURE);
 }
