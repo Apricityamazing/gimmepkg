@@ -24,9 +24,9 @@ release=1
 source=(https://github.com/Apricityamazing/$name/releases/download/$version/$name-$version.tar.gz)
 
 build() {
-    cd gimmepkg
+    cd $name-$version 
     make 
-    make install DESTDIR=$PKG install
+    make DESTDIR=$PKG install
 }
 ```
 Or with cat:
