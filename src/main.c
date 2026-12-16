@@ -1,4 +1,5 @@
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -8,10 +9,10 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define NAME "btw"
+#define NAME "gimmepkg"
 #define PORTS "/usr/ports"
-#define WORK "/tmp/btw"
-#define DB "/var/lib/btw"
+#define WORK "/tmp/gimmepkg"
+#define DB "/var/lib/gimmepkg"
 
 typedef struct {
   char name[64];
@@ -20,7 +21,7 @@ typedef struct {
   char depends[512];
 } pkg;
 
-void static usage(void) {
+static void usage(void) {
   fprintf(stderr, "Usage: %s -['i' or 'r'] [PACKAGE]\n", NAME);
 }
 
@@ -109,6 +110,8 @@ static int install_files(pkg *package) {
   mkdir(DB, 0755);
   FILE *manifest = fopen(manifest_path, "w");
   if (manifest == NULL) {
+    if (errno == ENOENT) {
+    }
     perror(manifest_path);
     return -1;
   }
@@ -202,7 +205,6 @@ static int build(pkg *package) {
   char work_dir[256];
   char src_dir[512];
   char pkg_dir[512];
-
   // /tmp/btw/pkg-name
   snprintf(work_dir, sizeof(work_dir), "%s/%s", WORK, package->name);
   // /tmp/btw/pkg-name/src
@@ -259,7 +261,7 @@ static int build_and_install(char *package_name) {
 }
 
 int main(int argc, char **argv) {
-  int opt, err = 0;
+  int opt;
   bool install = false, remove = false;
   char *pkgname = NULL;
   opterr = 0;
@@ -286,6 +288,7 @@ int main(int argc, char **argv) {
     case ':':
       fprintf(stderr, "Option -%c requires an argument\n", optopt);
       usage();
+      break;
     default:
       fprintf(stderr, "%s: invalid option -- '%c'\n", NAME, optopt);
       usage();
@@ -299,6 +302,7 @@ int main(int argc, char **argv) {
   if (remove) {
     remove_package(pkgname) == 0 ? exit(EXIT_SUCCESS) : exit(EXIT_FAILURE);
   }
+
   fprintf(stderr, "You must specify either 'i' or 'r'\n");
   usage();
   exit(EXIT_FAILURE);
