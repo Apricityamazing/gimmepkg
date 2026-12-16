@@ -4,7 +4,6 @@
 
 ### Acknowledgements
 This was created after watching [tonybtw](https://www.youtube.com/@tony-btw)'s video [How Package Managers Actually Work (2028 Edition)](https://www.youtube.com/watch?v=X1MnTPhnCfg), so a lot of the code is his. I will be working on adding new features, but while it is still fundamentally his code there will be no license on this project since I don't feel comfortable licensing this code in its current state. 
-
 ### Installing
 First, start by cloning this git repo into or downloading the latest release in the releases tab and running make inside of it to build gimmepkg. In the root of the repo you will find a named gimmepkg. To install this, we will be making a Pkgfile.
 Next, you need create the PORTS and the DB directories, the default for these directories are /usr/ports and /var/lib/gimmepkg, but can be changed easily by editing src/main.c and changing the PORTS and DB constants at the top of the file to your preferred directories, and then recompiling with make. 
@@ -39,9 +38,9 @@ release=1
 source=(https://github.com/Apricityamazing/$name/releases/download/$version/$name-$version.tar.gz)
 
 build() {
-    cd gimmepkg
+    cd $name-$version
     make 
-    make install DESTDIR=$PKG install
+    make DESTDIR=$PKG install
 }
 EOF
 ```

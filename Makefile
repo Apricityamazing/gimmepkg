@@ -1,5 +1,5 @@
 .SUFFIXES: .c .o .h
-TARGET := gimmepkg 
+TARGET := gimmepkg
 SHELL ?= /bin/sh
 SRCS_DIR ?= src
 BUILD_DIR ?= build
@@ -21,7 +21,7 @@ PACKAGE = gimmepkg
 VERSION = 0.0.1
 DISTDIR = $(PACKAGE)-$(VERSION)
 DISTFILES = Makefile README.md src/
-PREFIX ?= /usr/local
+PREFIX ?= /usr
 BINDIR ?= $(PREFIX)/bin
 DESTDIR ?=
 
@@ -56,12 +56,12 @@ $(DISTDIR).tar.gz: $(DISTFILES)
 	tar -czf $@ $(DISTDIR)
 	rm -rf $(DISTDIR)
 
-distclean: 	
+distclean:	
 	@rm $(DISTDIR).tar.gz
 
 debug: CFLAGS += -g -fsanitize=address,undefined | $(OBJECTS) $(TARGET) 
 
-install: $(TARGET)
+install: all
 	install -d "$(DESTDIR)$(BINDIR)"
 	install -m 755 $(TARGET) "$(DESTDIR)$(BINDIR)/$(TARGET)"
 
