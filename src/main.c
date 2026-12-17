@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -196,22 +197,34 @@ static int run(char *dir, char *argv[]) {
   return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
-static int fetch(char *url, char *dir) {
-  char *argv[] = {"curl", "-fL", "-#", "-O", url, NULL};
-  return run(dir, argv);
+static int fetch(char *source, char *tarball, char *dir) {
+  FILE *local_tar;
+
+  char *cp_argv[] = {"cp", source, ".", NULL};
+  run(dir, cp_argv);
+  if ((local_tar = fopen(tarball, "r")) == NULL) {
+    char *curl_argv[] = {"curl", "-fL", "-#", "-O", source, NULL};
+    return run(dir, curl_argv);
+  } else {
+    fclose(local_tar);
+    return 0;
+  }
 }
 
 static int build(pkg *package) {
   char work_dir[256];
   char src_dir[512];
   char pkg_dir[512];
-  // /tmp/btw/pkg-name
+  char tarball[1024];
+  // /tmp/gimmepkg/pkg-name
   snprintf(work_dir, sizeof(work_dir), "%s/%s", WORK, package->name);
-  // /tmp/btw/pkg-name/src
+  // /tmp/gimmepkg/pkg-name/src
   snprintf(src_dir, sizeof(src_dir), "%s/src", work_dir);
-  // /tmp/btw/pkg-name/pkg
+  // /tmp/gimmepkg/pkg-name/pkg
   snprintf(pkg_dir, sizeof(pkg_dir), "%s/pkg", work_dir);
-
+  // /tmp/gimmepkg/pkg-name/src/pkg-version.tar.gz
+  snprintf(tarball, sizeof(tarball), "%s/%s", src_dir,
+           strrchr(package->source, '/') + 1);
   char *clean[] = {"rm", "-rf", work_dir, NULL};
   char *make_dirs[] = {"mkdir", "-p", src_dir, pkg_dir, NULL};
 
@@ -219,18 +232,16 @@ static int build(pkg *package) {
     return -1;
   }
 
-  if (fetch(package->source, src_dir) != 0) {
+  if (fetch(package->source, tarball, src_dir) != 0) {
     return -1;
   }
-
-  char *tarball = strrchr(package->source, '/') + 1;
   char *extract[] = {"tar", "-xf", tarball, NULL};
 
   if (run(src_dir, extract) != 0) {
     return -1;
   }
 
-  char command[512];
+  char command[1024 * 32];
   snprintf(command, sizeof(command), "set -e; . %s/%s/Pkgfile; build", PORTS,
            package->name);
   setenv("SRC", src_dir, 1);
@@ -263,7 +274,7 @@ static int build_and_install(char *package_name) {
 int main(int argc, char **argv) {
   int opt;
   bool install = false, remove = false;
-  char *pkgname = NULL;
+  char *pkgname;
   opterr = 0;
   while ((opt = getopt(argc, argv, "i:r:")) != -1) {
     switch (opt) {
