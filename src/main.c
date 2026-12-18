@@ -46,6 +46,7 @@ int main(int argc, char **argv) {
   struct optparse_long longopts[] = {
       {"install", 'i', OPTPARSE_NONE},
       {"remove", 'r', OPTPARSE_NONE},
+      {0},
   };
 
   bool install = false, remove = false;
@@ -73,7 +74,7 @@ int main(int argc, char **argv) {
       remove = true;
       break;
     case '?':
-      perror(options.errmsg);
+      fprintf(stderr, "%s: %s\n", NAME, options.errmsg);
       usage();
       exit(EXIT_FAILURE);
       break;
