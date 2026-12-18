@@ -1,3 +1,4 @@
 gimmepkg*
 build
 src/.deps
+compile_commands.json

@@ -12,7 +12,7 @@ vpath %.h $(INC_DIR)
 SRCS := $(notdir $(wildcard $(SRCS_DIR)/*.c))
 OBJS := $(patsubst %.c, $(BUILD_DIR)/%.o, $(SRCS))
 
-CFLAGS  = -Wall -Wextra -O2
+CFLAGS  = -std=c99 -pedantic -Wall -Wextra -O2
 CPPFLAGS = -I $(INC_DIR)
 LDFLAGS =
 LDLIBS  =
@@ -20,7 +20,7 @@ LDLIBS  =
 PACKAGE = gimmepkg
 VERSION = 0.0.1
 DISTDIR = $(PACKAGE)-$(VERSION)
-DISTFILES = Makefile README.md src/
+DISTFILES = Makefile README.md src/ include/
 PREFIX ?= /usr
 BINDIR ?= $(PREFIX)/bin
 DESTDIR ?=
@@ -59,7 +59,8 @@ $(DISTDIR).tar.gz: $(DISTFILES)
 distclean:	
 	@rm $(DISTDIR).tar.gz
 
-debug: CFLAGS += -g -fsanitize=address,undefined | $(OBJECTS) $(TARGET) 
+debug: $(OBJECTS) $(TARGET)
+debug: CFLAGS += -g 
 
 install: all
 	install -d "$(DESTDIR)$(BINDIR)"
