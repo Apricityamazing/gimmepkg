@@ -18,7 +18,7 @@ LDFLAGS =
 LDLIBS  =
 
 PACKAGE = gimmepkg
-VERSION = 0.0.1
+VERSION = 0.0.2
 DISTDIR = $(PACKAGE)-$(VERSION)
 DISTFILES = Makefile README.md src/ include/
 PREFIX ?= /usr
